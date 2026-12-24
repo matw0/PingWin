@@ -1,0 +1,8 @@
+/target/
+/reports/
+**/REPORTS/
+.env
+.env.*
+!.env.example
+*.local.toml
+*.log
