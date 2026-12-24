@@ -1,0 +1,44 @@
+name: Rust CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rust:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check source availability
+        id: source
+        shell: bash
+        run: |
+          if test -f Cargo.toml; then
+            echo 'available=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'available=false' >> "$GITHUB_OUTPUT"
+            echo '::warning::Rust source not imported; checks not performed.'
+          fi
+      - name: Install Rust
+        if: steps.source.outputs.available == 'true'
+        run: rustup update stable
+      - name: Install components
+        if: steps.source.outputs.available == 'true'
+        run: rustup component add rustfmt clippy --toolchain stable
+      - name: Format
+        if: steps.source.outputs.available == 'true'
+        run: cargo +stable fmt --all -- --check
+      - name: Lint
+        if: steps.source.outputs.available == 'true'
+        run: cargo +stable clippy --all-targets -- -D warnings
+      - name: Test
+        if: steps.source.outputs.available == 'true'
+        run: cargo +stable test
+      - name: Build
+        if: steps.source.outputs.available == 'true'
+        run: cargo +stable build
